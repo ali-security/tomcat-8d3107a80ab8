@@ -17,13 +17,16 @@
 package org.apache.catalina.servlets;
 
 import java.io.File;
+import java.lang.reflect.Field;
 
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
 import org.apache.catalina.Context;
 import org.apache.catalina.Wrapper;
+import org.apache.catalina.connector.CoyoteAdapter;
 import org.apache.catalina.startup.SimpleHttpClient;
 import org.apache.catalina.startup.Tomcat;
 import org.apache.catalina.startup.TomcatBaseTest;
@@ -41,6 +44,12 @@ public class TestDefaultServletRedirectBackslash extends TomcatBaseTest {
 
     @Test
     public void testRedirectBackslashNotProtocolRelative() throws Exception {
+        // ALLOW_BACKSLASH is read once, when CoyoteAdapter is loaded. If another test in the same JVM loaded it
+        // first, the system property set above has no effect and the backslash is rejected with a 400.
+        Field allowBackslash = CoyoteAdapter.class.getDeclaredField("ALLOW_BACKSLASH");
+        allowBackslash.setAccessible(true);
+        Assume.assumeTrue("CoyoteAdapter was loaded before ALLOW_BACKSLASH was set", allowBackslash.getBoolean(null));
+
         Tomcat tomcat = getTomcatInstance();
 
         tomcat.setAddDefaultWebXmlToWebapp(false);
